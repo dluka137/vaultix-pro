@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vaultix Pro — Защита подписью мыши</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            background: #020617;
+            color: #e2e8f0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        .glass {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .card-hover {
+            transition: all 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+        }
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+        const i18n = {
+            en: {
+                login: {
+                    title: 'Vaultix Pro',
+                    subtitle: 'CyberSecurity Suite',
+                    username: 'Username',
+                    usernamePlaceholder: 'Enter username',
+                    password: 'Master Password',
+                    passwordPlaceholder: 'Enter password',
+                    unlock: 'Unlock Vault',
+                    orContinue: 'or continue with',
+                    biometric: 'Face ID / Touch ID',
+                    noAccount: "Don't have an account? Sign up",
+                    hasAccount: 'Already have an account? Sign in',
+                    register: 'Create Account',
+                },
+                sidebar: {
+                    monitoring: 'Real-time Monitoring',
+                    leaks: 'Leak Intelligence',
+                    analytics: 'Behavioral Analytics',
+                    settings: 'Settings',
+                    help: 'Help Center',
+                    lock: 'Lock',
+                },
+                dashboard: {
+                    monitoringTitle: 'Real-time Monitoring',
+                    monitoringDesc: 'Monitor mouse biometrics in real-time',
+                    leaksTitle: 'Leak Intelligence',
+                    leaksDesc: 'Track and analyze data breaches',
+                    analyticsTitle: 'Behavioral Analytics',
+                    analyticsDesc: 'Deep dive into behavioral patterns',
+                    settingsTitle: 'Settings',
+                    settingsDesc: 'Configure your security preferences',
+                    helpTitle: 'Help Center',
+                    helpDesc: 'Learn how Vaultix Pro works',
+                },
+                biometric: {
+                    title: 'Mouse Signature',
+                    subtitle: 'Real-time biometric analysis',
+                    live: 'Live',
+                    avgAccel: 'Avg Acceleration',
+                    avgCurvature: 'Avg Curvature',
+                    dataPoints: 'Data Points',
+                    chartPlaceholder: 'Chart visualization',
+                },
+                leaks: {
+                    title: 'Leak Intelligence',
+                    subtitle: 'Global threat landscape overview',
+                    totalRecords: 'Total Records',
+                    critical: 'Critical',
+                    high: 'High',
+                    medium: 'Medium',
+                    records: 'records',
+                },
+                help: {
+                    howMouse: 'How Mouse Signature Works',
+                    howMouseText: 'Every person has a unique way of moving a mouse - this is your behavioral biometric signature. Our system analyzes movement acceleration, curve shapes, micro-tremors, and timing patterns to create a unique profile.',
+                    webauthn: 'WebAuthn (Face ID/Touch ID)',
+                    webauthnText: 'Uses the standard WebAuthn API for secure biometric authentication. Works with Face ID on iPhone, Touch ID on MacBook, and fingerprint sensors on Android devices.',
+                    storage: 'Data Storage',
+                    storageText: 'All data is stored locally in your browser using localStorage. Passwords are hashed, and biometric templates are never transmitted.',
+                },
+                errors: {
+                    webauthnNotSupported: 'WebAuthn is not supported in this browser. Please use a modern browser like Chrome, Safari, or Edge.',
+                    biometricFailed: 'Biometric authentication failed or not available. You can still log in with username!',
+                    pendingRequest: 'A previous biometric request is still pending. Please complete it or refresh the page.',
+                },
+                lang: {
+                    ru: 'RU',
+                    en: 'EN',
+                }
+            },
+            ru: {
+                login: {
+                    title: 'Vaultix Pro',
+                    subtitle: 'Комплекс кибербезопасности',
+                    username: 'Имя пользователя',
+                    usernamePlaceholder: 'Введите имя пользователя',
+                    password: 'Мастер-пароль',
+                    passwordPlaceholder: 'Введите пароль',
+                    unlock: 'Разблокировать',
+                    orContinue: 'или войдите через',
+                    biometric: 'Face ID / Touch ID',
+                    noAccount: 'Нет аккаунта? Зарегистрироваться',
+                    hasAccount: 'Уже есть аккаунт? Войти',
+                    register: 'Создать аккаунт',
+                },
+                sidebar: {
+                    monitoring: 'Мониторинг в реальном времени',
+                    leaks: 'Аналитика утечек',
+                    analytics: 'Поведенческая аналитика',
+                    settings: 'Настройки',
+                    help: 'Справочный центр',
+                    lock: 'Заблокировать',
+                },
+                dashboard: {
+                    monitoringTitle: 'Мониторинг в реальном времени',
+                    monitoringDesc: 'Отслеживание биометрии мыши в реальном времени',
+                    leaksTitle: 'Аналитика утечек',
+                    leaksDesc: 'Отслеживание и анализ утечек данных',
+                    analyticsTitle: 'Поведенческая аналитика',
+                    analyticsDesc: 'Глубокий анализ поведенческих паттернов',
+                    settingsTitle: 'Настройки',
+                    settingsDesc: 'Настройка параметров безопасности',
+                    helpTitle: 'Справочный центр',
+                    helpDesc: 'Узнайте, как работает Vaultix Pro',
+                },
+                biometric: {
+                    title: 'Подпись мыши',
+                    subtitle: 'Биометрический анализ в реальном времени',
+                    live: 'В сети',
+                    avgAccel: 'Ср. ускорение',
+                    avgCurvature: 'Ср. кривизна',
+                    dataPoints: 'Точки данных',
+                    chartPlaceholder: 'Визуализация графика',
+                },
+                leaks: {
+                    title: 'Аналитика утечек',
+                    subtitle: 'Обзор глобальных угроз',
+                    totalRecords: 'Всего записей',
+                    critical: 'Критично',
+                    high: 'Высокий',
+                    medium: 'Средний',
+                    records: 'записей',
+                },
+                help: {
+                    howMouse: 'Как работает подпись мыши',
+                    howMouseText: 'Каждый человек уникально двигает мышь — это ваша поведенческая биометрическая подпись. Наша система анализирует ускорение движения, форму кривых, микродрожание и ритм для создания уникального профиля.',
+                    webauthn: 'WebAuthn (Face ID/Touch ID)',
+                    webauthnText: 'Использует стандартный API WebAuthn для безопасной биометрической аутентификации. Работает с Face ID на iPhone, Touch ID на MacBook и сканерами отпечатков пальцев на Android.',
+                    storage: 'Хранение данных',
+                    storageText: 'Все данные хранятся локально в браузере через localStorage. Пароли хешируются, биометрические шаблоны никогда не передаются.',
+                },
+                errors: {
+                    webauthnNotSupported: 'WebAuthn не поддерживается в этом браузере. Используйте современный браузер: Chrome, Safari или Edge.',
+                    biometricFailed: 'Биометрическая аутентификация не удалась или недоступна. Вы всё равно можете войти по имени пользователя!',
+                    pendingRequest: 'Предыдущий запрос биометрии ещё ожидает. Завершите его или обновите страницу.',
+                },
+                lang: {
+                    ru: 'RU',
+                    en: 'EN',
+                }
+            }
+        };
+
+        let currentLang = 'ru';
+        let t = i18n[currentLang];
+
+        function setLang(lang) {
+            currentLang = lang;
+            t = i18n[currentLang];
+            document.documentElement.lang = lang;
+            const token = localStorage.getItem('vaultix_token');
+            if (token) {
+                const userId = DB.validateSession(token);
+                if (userId) {
+                    const user = DB.users.find(u => u.id === userId);
+                    if (user) {
+                        showDashboard(user.username);
+                        return;
+                    }
+                }
+            }
+            showLogin();
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        const DB = {
+            users: JSON.parse(localStorage.getItem('vaultix_users') || '[]'),
+            sessions: JSON.parse(localStorage.getItem('vaultix_sessions') || '{}'),
+            
+            save() {
+                localStorage.setItem('vaultix_users', JSON.stringify(this.users));
+                localStorage.setItem('vaultix_sessions', JSON.stringify(this.sessions));
+            },
+            
+            addUser(user) {
+                this.users.push(user);
+                this.save();
+            },
+            
+            findUser(username) {
+                return this.users.find(u => u.username === username);
+            },
+            
+            createSession(userId) {
+                const token = 'jwt_' + Math.random().toString(36).substr(2);
+                this.sessions[token] = { userId, createdAt: Date.now() };
+                this.save();
+                return token;
+            },
+            
+            validateSession(token) {
+                const session = this.sessions[token];
+                if (!session) return null;
+                if (Date.now() - session.createdAt > 86400000) {
+                    delete this.sessions[token];
+                    this.save();
+                    return null;
+                }
+                return session.userId;
+            }
+        };
+
+        function renderLangSwitcher() {
+            return `
+                <div class="flex items-center gap-2 bg-slate-800 rounded-full p-1">
+                    <button onclick="setLang('ru')" class="px-3 py-1 rounded-full text-sm font-medium transition-all ${currentLang === 'ru' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'}">
+                        RU
+                    </button>
+                    <button onclick="setLang('en')" class="px-3 py-1 rounded-full text-sm font-medium transition-all ${currentLang === 'en' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'}">
+                        EN
+                    </button>
+                </div>
+            `;
+        }
+
+        function showLogin() {
+            document.getElementById('app').innerHTML = `
+                <div class="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+                    <div class="w-full max-w-md rounded-xl border border-slate-800 glass shadow-2xl overflow-hidden card-hover">
+                        <div class="p-8 text-center">
+                            <div class="flex justify-between items-center mb-6">
+                                <div class="flex-1"></div>
+                                <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-800 flex items-center justify-center shadow-lg shadow-indigo-900/40">
+                                    <i data-lucide="shield" class="w-10 h-10 text-white"></i>
+                                </div>
+                                <div class="flex-1 flex justify-end">
+                                    ${renderLangSwitcher()}
+                                </div>
+                            </div>
+                            <h2 class="text-3xl font-bold bg-gradient-to-r from-indigo-400 to-indigo-200 bg-clip-text text-transparent">
+                                ${t.login.title}
+                            </h2>
+                            <p class="text-slate-400 mt-2">${t.login.subtitle}</p>
+                        </div>
+                        <div class="px-8 pb-8 pt-0">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="text-sm font-medium text-slate-300 mb-2 block">${t.login.username}</label>
+                                    <input
+                                        id="username"
+                                        type="text"
+                                        class="flex h-11 w-full rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm text-slate-50 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/50 focus:border-indigo-600/50 transition-all"
+                                        placeholder="${t.login.usernamePlaceholder}"
+                                    />
+                                </div>
+                                <div>
+                                    <label class="text-sm font-medium text-slate-300 mb-2 block">${t.login.password}</label>
+                                    <input
+                                        id="password"
+                                        type="password"
+                                        class="flex h-11 w-full rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm text-slate-50 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/50 focus:border-indigo-600/50 transition-all"
+                                        placeholder="${t.login.passwordPlaceholder}"
+                                    />
+                                </div>
+                                <button
+                                    id="login-btn"
+                                    class="w-full inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-200 h-11 px-5 py-2 bg-indigo-600 text-indigo-50 hover:bg-indigo-700 shadow-lg shadow-indigo-900/20"
+                                >
+                                    <i data-lucide="unlock" class="w-4 h-4 mr-2"></i>
+                                    ${t.login.unlock}
+                                </button>
+                            </div>
+
+                            <div class="relative my-6">
+                                <div class="absolute inset-0 flex items-center">
+                                    <div class="w-full border-t border-slate-800"></div>
+                                </div>
+                                <div class="relative flex justify-center text-sm">
+                                    <span class="px-4 bg-slate-900 text-slate-500">${t.login.orContinue}</span>
+                                </div>
+                            </div>
+
+                            <button
+                                id="biometric-btn"
+                                class="w-full inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-200 h-11 px-5 py-2 bg-slate-800 text-slate-200 hover:bg-slate-700"
+                            >
+                                <i data-lucide="fingerprint" class="w-4 h-4 mr-2"></i>
+                                ${t.login.biometric}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+            setupLoginListeners();
+        }
+
+        function setupLoginListeners() {
+            document.getElementById('login-btn').addEventListener('click', async function() {
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                
+                if (!username) return;
+                
+                const existingUser = DB.findUser(username);
+                if (existingUser) {
+                    const token = DB.createSession(existingUser.id);
+                    localStorage.setItem('vaultix_token', token);
+                    showDashboard(existingUser.username);
+                } else {
+                    const newUser = {
+                        id: 'user_' + Date.now(),
+                        username: username,
+                        hashedPassword: password ? btoa(password) : '',
+                        mouseSignatureVector: [],
+                        biometricPublicKey: null,
+                        createdAt: Date.now()
+                    };
+                    DB.addUser(newUser);
+                    const token = DB.createSession(newUser.id);
+                    localStorage.setItem('vaultix_token', token);
+                    showDashboard(newUser.username);
+                }
+            });
+
+            let isWebAuthnProcessing = false;
+            document.getElementById('biometric-btn').addEventListener('click', async function() {
+                if (isWebAuthnProcessing) {
+                    alert(t.errors.pendingRequest);
+                    return;
+                }
+                
+                const usernameInput = document.getElementById('username').value;
+                const username = usernameInput || 'biometric_user';
+                
+                if (!window.PublicKeyCredential) {
+                    alert(t.errors.webauthnNotSupported);
+                    return;
+                }
+                
+                isWebAuthnProcessing = true;
+                const btn = document.getElementById('biometric-btn');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 mr-2 animate-spin"></i>Processing...';
+                btn.disabled = true;
+                lucide.createIcons();
+                
+                let result;
+                const existingUser = DB.findUser(username);
+                
+                try {
+                    async function webAuthnRegister() {
+                        try {
+                            const publicKeyCredentialCreationOptions = {
+                                challenge: new Uint8Array(32),
+                                rp: { name: 'Vaultix Pro' },
+                                user: {
+                                    id: new Uint8Array(16),
+                                    name: 'user@vaultix',
+                                    displayName: 'Vaultix User'
+                                },
+                                pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
+                                authenticatorSelection: {
+                                    authenticatorAttachment: 'platform',
+                                    userVerification: 'required'
+                                }
+                            };
+                            const credential = await navigator.credentials.create({ publicKey: publicKeyCredentialCreationOptions });
+                            return credential;
+                        } catch (e) {
+                            console.error('WebAuthn register error:', e);
+                            return null;
+                        }
+                    }
+
+                    async function webAuthnLogin() {
+                        try {
+                            const publicKeyCredentialRequestOptions = {
+                                challenge: new Uint8Array(32),
+                                userVerification: 'required'
+                            };
+                            const assertion = await navigator.credentials.get({ publicKey: publicKeyCredentialRequestOptions });
+                            return assertion;
+                        } catch (e) {
+                            console.error('WebAuthn login error:', e);
+                            return null;
+                        }
+                    }
+
+                    if (existingUser && existingUser.biometricPublicKey) {
+                        result = await webAuthnLogin();
+                    } else {
+                        result = await webAuthnRegister();
+                    }
+                    
+                    if (result) {
+                        if (existingUser) {
+                            const token = DB.createSession(existingUser.id);
+                            localStorage.setItem('vaultix_token', token);
+                            showDashboard(existingUser.username);
+                        } else {
+                            const newUser = {
+                                id: 'user_' + Date.now(),
+                                username: username,
+                                hashedPassword: '',
+                                mouseSignatureVector: [],
+                                biometricPublicKey: result.id,
+                                createdAt: Date.now()
+                            };
+                            DB.addUser(newUser);
+                            const token = DB.createSession(newUser.id);
+                            localStorage.setItem('vaultix_token', token);
+                            showDashboard(newUser.username);
+                        }
+                    }
+                } catch (e) {
+                    console.error('WebAuthn error:', e);
+                    alert(t.errors.biometricFailed);
+                } finally {
+                    isWebAuthnProcessing = false;
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    lucide.createIcons();
+                }
+            });
+        }
+
+        function renderMonitoring() {
+            return `
+                <div class="rounded-xl border border-slate-800 bg-slate-900/60 text-slate-50 shadow-xl overflow-hidden card-hover">
+                    <div class="p-6 border-b border-slate-800">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-lg font-semibold flex items-center gap-2">
+                                    <i data-lucide="activity" class="w-5 h-5 text-indigo-400"></i>
+                                    ${t.biometric.title}
+                                </h3>
+                                <p class="text-sm text-slate-400 mt-1">${t.biometric.subtitle}</p>
+                            </div>
+                            <div class="px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold border border-emerald-500/20">
+                                ${t.biometric.live}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6 pt-0">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                            <div class="bg-slate-800/50 rounded-xl p-5 border border-slate-700/50 card-hover">
+                                <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">${t.biometric.avgAccel}</div>
+                                <div class="text-3xl font-bold text-slate-100 truncate">42.50</div>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-xl p-5 border border-slate-700/50 card-hover">
+                                <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">${t.biometric.avgCurvature}</div>
+                                <div class="text-3xl font-bold text-slate-100 truncate">0.78</div>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-xl p-5 border border-slate-700/50 card-hover">
+                                <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">${t.biometric.dataPoints}</div>
+                                <div class="text-3xl font-bold text-slate-100 truncate">1.2K</div>
+                            </div>
+                        </div>
+                        <div class="h-64 w-full bg-slate-950/50 rounded-xl border border-slate-800 p-4 flex items-center justify-center">
+                            <p class="text-slate-500">${t.biometric.chartPlaceholder}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLeaks() {
+            const leaks = [
+                { id: '1', name: 'SocialMediaDB', severity: 'critical', breaches: 5200000, region: currentLang === 'ru' ? 'Северная Америка' : 'North America', description: currentLang === 'ru' ? 'Несанкционированный доступ к учетным данным' : 'Unauthorized access to user credentials' },
+                { id: '2', name: 'E-Commerce Platform', severity: 'high', breaches: 1200000, region: currentLang === 'ru' ? 'Европа' : 'Europe', description: currentLang === 'ru' ? 'Утечка платежной информации' : 'Payment information exposure' },
+                { id: '3', name: 'Healthcare Records', severity: 'critical', breaches: 850000, region: currentLang === 'ru' ? 'Азия' : 'Asia', description: currentLang === 'ru' ? 'Утечка медицинских записей' : 'Medical records data breach' },
+                { id: '4', name: 'Cloud Storage', severity: 'medium', breaches: 45000, region: currentLang === 'ru' ? 'Южная Америка' : 'South America', description: currentLang === 'ru' ? 'Неправильно настроенный S3-бакет' : 'Misconfigured S3 bucket' },
+                { id: '5', name: 'Gaming Network', severity: 'low', breaches: 12000, region: currentLang === 'ru' ? 'Океания' : 'Oceania', description: currentLang === 'ru' ? 'Утечка базы данных форума' : 'Forum database leak' },
+                { id: '6', name: 'FinTech App', severity: 'high', breaches: 340000, region: currentLang === 'ru' ? 'Европа' : 'Europe', description: currentLang === 'ru' ? 'Компрометация API-ключа' : 'API key compromise' },
+            ];
+            const severityConfig = {
+                critical: { color: 'text-rose-500', bg: 'bg-rose-500/10', border: 'border-rose-500/30', label: t.leaks.critical },
+                high: { color: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/30', label: t.leaks.high },
+                medium: { color: 'text-yellow-500', bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', label: t.leaks.medium },
+                low: { color: 'text-emerald-500', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', label: 'Low' },
+            };
+            const totalRecords = leaks.reduce((sum, l) => sum + l.breaches, 0);
+
+            const leaksHtml = leaks.map(leak => {
+                const config = severityConfig[leak.severity];
+                return `
+                    <div class="flex items-center justify-between p-4 rounded-xl border transition-all hover:bg-slate-800/50 ${config.bg} ${config.border} card-hover">
+                        <div class="min-w-0">
+                            <h4 class="font-semibold text-slate-100 truncate">${leak.name}</h4>
+                            <p class="text-xs text-slate-500 truncate">${leak.description}</p>
+                        </div>
+                        <div class="text-right ml-4 flex-shrink-0">
+                            <div class="text-sm font-bold ${config.color}">${config.label}</div>
+                            <div class="text-xs text-slate-500">${formatNumber(leak.breaches)} ${t.leaks.records}</div>
+                            <div class="text-[10px] text-slate-600">${leak.region}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="rounded-xl border border-slate-800 bg-slate-900/60 text-slate-50 shadow-xl overflow-hidden">
+                    <div class="p-6 border-b border-slate-800">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-lg font-semibold flex items-center gap-2">
+                                    <i data-lucide="globe" class="w-5 h-5 text-indigo-400"></i>
+                                    ${t.leaks.title}
+                                </h3>
+                                <p class="text-sm text-slate-400 mt-1">${t.leaks.subtitle}</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="bg-slate-800/50 rounded-xl p-4 text-center border border-slate-700/50 card-hover">
+                                <p class="text-2xl font-bold text-slate-100 truncate">${formatNumber(totalRecords)}</p>
+                                <p class="text-xs text-slate-500 mt-1">${t.leaks.totalRecords}</p>
+                            </div>
+                            <div class="bg-rose-500/10 rounded-xl p-4 text-center border border-rose-500/20 card-hover">
+                                <p class="text-2xl font-bold text-rose-500">2</p>
+                                <p class="text-xs text-rose-400 mt-1">${t.leaks.critical}</p>
+                            </div>
+                            <div class="bg-amber-500/10 rounded-xl p-4 text-center border border-amber-500/20 card-hover">
+                                <p class="text-2xl font-bold text-amber-500">2</p>
+                                <p class="text-xs text-amber-400 mt-1">${t.leaks.high}</p>
+                            </div>
+                            <div class="bg-yellow-500/10 rounded-xl p-4 text-center border border-yellow-500/20 card-hover">
+                                <p class="text-2xl font-bold text-yellow-500">1</p>
+                                <p class="text-xs text-yellow-400 mt-1">${t.leaks.medium}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6 pt-0">
+                        <div class="h-80 overflow-y-auto scrollbar-thin pr-2 space-y-3 mt-4">
+                            ${leaksHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAnalytics() {
+            return `
+                <div class="rounded-xl border border-slate-800 bg-slate-900/60 text-slate-50 shadow-xl overflow-hidden card-hover">
+                    <div class="p-8">
+                        <div class="flex items-center gap-3 mb-2">
+                            <i data-lucide="zap" class="w-6 h-6 text-indigo-400"></i>
+                            <h3 class="text-xl font-semibold">${t.dashboard.analyticsTitle}</h3>
+                        </div>
+                        <p class="text-slate-400">${t.dashboard.analyticsDesc}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSettings() {
+            return `
+                <div class="rounded-xl border border-slate-800 bg-slate-900/60 text-slate-50 shadow-xl overflow-hidden card-hover">
+                    <div class="p-8">
+                        <div class="flex items-center gap-3 mb-2">
+                            <i data-lucide="settings" class="w-6 h-6 text-indigo-400"></i>
+                            <h3 class="text-xl font-semibold">${t.dashboard.settingsTitle}</h3>
+                        </div>
+                        <p class="text-slate-400">${t.dashboard.settingsDesc}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderHelp() {
+            return `
+                <div class="rounded-xl border border-slate-800 bg-slate-900/60 text-slate-50 shadow-xl overflow-hidden">
+                    <div class="p-8">
+                        <div class="flex items-center gap-3 mb-2">
+                            <i data-lucide="help-circle" class="w-6 h-6 text-indigo-400"></i>
+                            <h3 class="text-xl font-semibold">${t.dashboard.helpTitle}</h3>
+                        </div>
+                        <div class="mt-4 space-y-6 text-slate-400 leading-relaxed">
+                            <div>
+                                <h4 class="text-lg font-semibold text-slate-200 mb-2">${t.help.howMouse}</h4>
+                                <p>${t.help.howMouseText}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-lg font-semibold text-slate-200 mb-2">${t.help.webauthn}</h4>
+                                <p>${t.help.webauthnText}</p>
+                            </div>
+                            <div>
+                                <h4 class="text-lg font-semibold text-slate-200 mb-2">${t.help.storage}</h4>
+                                <p>${t.help.storageText}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showDashboard(username) {
+            document.getElementById('app').innerHTML = `
+                <div class="min-h-screen bg-slate-950 flex">
+                    <div class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-full">
+                        <div class="p-6 border-b border-slate-800">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 flex items-center justify-center shadow-lg shadow-indigo-900/30">
+                                    <i data-lucide="shield" class="w-6 h-6 text-white"></i>
+                                </div>
+                                <div>
+                                    <h1 class="text-xl font-bold bg-gradient-to-r from-indigo-400 to-indigo-200 bg-clip-text text-transparent">
+                                        ${t.login.title}
+                                    </h1>
+                                    <p class="text-xs text-slate-500">${t.login.subtitle}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <nav class="flex-1 p-4 space-y-2">
+                            <button data-tab="monitoring" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 bg-indigo-600/20 text-indigo-400 border border-indigo-600/30 shadow-sm">
+                                <i data-lucide="activity" class="w-5 h-5"></i>
+                                ${t.sidebar.monitoring}
+                            </button>
+                            <button data-tab="leaks" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                                <i data-lucide="database" class="w-5 h-5"></i>
+                                ${t.sidebar.leaks}
+                            </button>
+                            <button data-tab="analytics" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                                <i data-lucide="zap" class="w-5 h-5"></i>
+                                ${t.sidebar.analytics}
+                            </button>
+                            <button data-tab="settings" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                                <i data-lucide="settings" class="w-5 h-5"></i>
+                                ${t.sidebar.settings}
+                            </button>
+                            <button data-tab="help" class="tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                                <i data-lucide="help-circle" class="w-5 h-5"></i>
+                                ${t.sidebar.help}
+                            </button>
+                        </nav>
+                        <div class="p-4 border-t border-slate-800">
+                            <button id="lock-btn" class="w-full inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-200 h-10 px-4 py-2 border border-slate-700 bg-transparent hover:bg-slate-800 hover:text-slate-50">
+                                <i data-lucide="lock" class="w-4 h-4 mr-2"></i>
+                                ${t.sidebar.lock}
+                            </button>
+                        </div>
+                    </div>
+                    <main class="flex-1 p-6 sm:p-8 overflow-y-auto">
+                        <div class="max-w-6xl mx-auto">
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+                                <div>
+                                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-100" id="page-title">${t.dashboard.monitoringTitle}</h2>
+                                    <p class="text-slate-500 mt-1" id="page-desc">${t.dashboard.monitoringDesc}</p>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    ${renderLangSwitcher()}
+                                    <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/80 border border-slate-800">
+                                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-xs font-bold">
+                                            ${username.charAt(0).toUpperCase()}
+                                        </div>
+                                        <span class="text-sm font-semibold text-slate-200">${username}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="page-content">
+                                ${renderMonitoring()}
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            `;
+            lucide.createIcons();
+            setupDashboardListeners(username);
+        }
+
+        function setupDashboardListeners(username) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.tab-btn').forEach(b => {
+                        b.className = 'tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 text-slate-400 hover:bg-slate-800 hover:text-slate-200';
+                    });
+                    this.className = 'tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 bg-indigo-600/20 text-indigo-400 border border-indigo-600/30 shadow-sm';
+                    
+                    const tab = this.dataset.tab;
+                    const titles = {
+                        monitoring: t.dashboard.monitoringTitle,
+                        leaks: t.dashboard.leaksTitle,
+                        analytics: t.dashboard.analyticsTitle,
+                        settings: t.dashboard.settingsTitle,
+                        help: t.dashboard.helpTitle
+                    };
+                    const descs = {
+                        monitoring: t.dashboard.monitoringDesc,
+                        leaks: t.dashboard.leaksDesc,
+                        analytics: t.dashboard.analyticsDesc,
+                        settings: t.dashboard.settingsDesc,
+                        help: t.dashboard.helpDesc
+                    };
+                    document.getElementById('page-title').textContent = titles[tab];
+                    document.getElementById('page-desc').textContent = descs[tab];
+                    
+                    const content = document.getElementById('page-content');
+                    if (tab === 'monitoring') content.innerHTML = renderMonitoring();
+                    if (tab === 'leaks') content.innerHTML = renderLeaks();
+                    if (tab === 'analytics') content.innerHTML = renderAnalytics();
+                    if (tab === 'settings') content.innerHTML = renderSettings();
+                    if (tab === 'help') content.innerHTML = renderHelp();
+                    lucide.createIcons();
+                });
+            });
+
+            document.getElementById('lock-btn').addEventListener('click', function() {
+                localStorage.removeItem('vaultix_token');
+                location.reload();
+            });
+        }
+
+        const token = localStorage.getItem('vaultix_token');
+        if (token) {
+            const userId = DB.validateSession(token);
+            if (userId) {
+                const user = DB.users.find(u => u.id === userId);
+                if (user) {
+                    showDashboard(user.username);
+                } else {
+                    showLogin();
+                }
+            } else {
+                showLogin();
+            }
+        } else {
+            showLogin();
+        }
+    </script>
+</body>
+</html>

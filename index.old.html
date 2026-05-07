@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vaultix Pro — Подпись мышью</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0f1a; --surface: #131b2e; --surface-light: #1c2640;
+            --accent: #00d4ff; --accent2: #7b61ff; --danger: #ff4d6a;
+            --warning: #ffb347; --success: #2ecc71; --text: #e2e8f0;
+            --text-muted: #8b98b0; --radius: 14px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg); color: var(--text);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 1.5rem;
+        }
+        .main-container { width:100%; max-width: 960px; }
+        .screen {
+            background: var(--surface); border-radius: var(--radius);
+            padding: 2.5rem; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            border: 1px solid rgba(0,212,255,0.15);
+        }
+        .btn {
+            padding: 0.8rem 1.6rem; border: none; border-radius: 0.7rem;
+            font-weight: 600; cursor: pointer; font-size: 0.95rem;
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+        .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .form-input {
+            padding: 0.8rem 1rem; background: #0f172a; border: 1px solid #2a3650;
+            border-radius: 0.7rem; color: var(--text); width: 100%;
+        }
+        .hidden { display: none !important; }
+        .app-ui { background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+        .header { padding: 1.5rem 2rem; border-bottom: 1px solid #1e2a42; display: flex; justify-content: space-between; }
+        .nav-tabs { display: flex; background: var(--surface-light); margin: 1.5rem 2rem 0; border-radius: 1rem; padding: 0.4rem; }
+        .nav-tab { flex:1; padding:0.7rem; background:transparent; border:none; color:var(--text-muted); font-weight:600; border-radius:0.8rem; cursor:pointer; }
+        .nav-tab.active { background:var(--accent); color:#0a0e17; }
+        .panel { display:none; padding:2rem; animation: fadeIn 0.25s; }
+        .panel.active { display:block; }
+        @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+        .card { background:var(--surface-light); border-radius:var(--radius); padding:1.5rem; margin-bottom:1rem; }
+        .list-item { display:flex; justify-content:space-between; padding:0.8rem 0; border-bottom:1px solid #1e2a42; }
+        .tag { background:#1e2a42; color:var(--accent); font-size:0.75rem; padding:0.2rem 0.7rem; border-radius:1.5rem; }
+        .result-card { padding:1rem; border-radius:var(--radius); margin-top:1rem; border-left:4px solid; }
+        .result-success { background:#0b2e1f; color:#7ee9b2; border-color:var(--success); }
+        .result-danger { background:#2e1016; color:#f5a3b7; border-color:var(--danger); }
+        .signature-canvas { background: #0f172a; border: 1px solid #2a3650; border-radius: 0.7rem; width: 100%; height: 180px; touch-action: none; }
+        .modal-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; z-index:1000; }
+        .modal-box { background:var(--surface); border-radius:var(--radius); padding:2rem; max-width:420px; width:90%; }
+        .toast { position:fixed; top:1rem; right:1rem; background:var(--surface-light); padding:0.8rem 1.2rem; border-radius:0.5rem; border-left:4px solid var(--accent); color:var(--text); z-index:2000; }
+    </style>
+</head>
+<body>
+<div class="main-container" id="app-root">
+    <!-- ЭКРАНЫ -->
+    <div id="profiles-screen" class="screen">
+        <h1 style="font-size:2.5rem; background:linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">🛡️ Vaultix Pro</h1>
+        <p style="color:var(--text-muted); margin-bottom:2rem;">Защита подписью мыши и агрегация утечек</p>
+        <div id="profiles-list" style="display:flex; flex-direction:column; gap:0.8rem; margin-bottom:2rem;"></div>
+        <button class="btn btn-primary" id="create-profile-btn"><i class="fas fa-plus"></i> Новый профиль</button>
+    </div>
+
+    <div id="login-screen" class="screen hidden">
+        <button class="btn btn-outline" id="back-to-profiles" style="margin-bottom:1.5rem;"><i class="fas fa-arrow-left"></i> К профилям</button>
+        <i class="fas fa-shield-haltered" style="font-size:3.5rem; color:var(--accent);"></i>
+        <h2>Мастер-пароль</h2>
+        <p id="login-profile-name" style="color:var(--accent); margin:0.5rem 0;"></p>
+        <div style="display:flex; gap:0.5rem; max-width:360px; margin:0 auto 1.5rem;">
+            <input type="password" class="form-input" id="login-password-input" placeholder="Мастер-пароль">
+            <button class="btn btn-primary" id="login-btn"><i class="fas fa-unlock"></i></button>
+        </div>
+        <div id="login-error" style="color:var(--danger);"></div>
+    </div>
+
+    <div id="create-screen" class="screen hidden">
+        <button class="btn btn-outline" id="back-from-create" style="margin-bottom:1.5rem;"><i class="fas fa-arrow-left"></i> Назад</button>
+        <i class="fas fa-user-plus" style="font-size:3.5rem; color:var(--accent);"></i>
+        <h2>Новый профиль</h2>
+        <div style="max-width:380px; margin:1rem auto;">
+            <input type="text" class="form-input" id="new-profile-name" placeholder="Имя профиля" style="margin-bottom:0.8rem;">
+            <input type="password" class="form-input" id="new-master-password" placeholder="Мастер-пароль">
+        </div>
+        <button class="btn btn-primary" id="create-confirm-btn"><i class="fas fa-check"></i> Создать</button>
+        <div id="create-error" style="color:var(--danger); margin-top:1rem;"></div>
+    </div>
+
+    <!-- ЭКРАН ПОДПИСИ -->
+    <div id="signature-screen" class="screen hidden">
+        <h2 id="sig-title">Подтверждение личности</h2>
+        <p style="color:var(--text-muted); margin-bottom:1rem;">Нарисуйте вашу подпись мышью</p>
+        <canvas id="sig-canvas" class="signature-canvas" width="400" height="180"></canvas>
+        <div style="margin-top:1rem; display:flex; gap:0.5rem; justify-content:center;">
+            <button class="btn btn-outline" id="sig-clear"><i class="fas fa-eraser"></i> Очистить</button>
+            <button class="btn btn-primary" id="sig-submit"><i class="fas fa-check"></i> Подтвердить</button>
+        </div>
+        <div id="sig-error" style="color:var(--danger); margin-top:1rem;"></div>
+    </div>
+
+    <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
+    <div id="main-ui" class="app-ui hidden">
+        <div class="header">
+            <div style="display:flex; align-items:center; gap:1rem;">
+                <h1 style="font-size:1.8rem; background:linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">🛡️ Vaultix Pro</h1>
+                <span class="tag" id="current-profile-name"></span>
+            </div>
+            <button class="btn btn-outline" id="lock-btn"><i class="fas fa-lock"></i> Выйти</button>
+        </div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="vaultix"><i class="fas fa-archive"></i> Vaultix</button>
+            <button class="nav-tab" data-tab="passkeep"><i class="fas fa-key"></i> PassKeep</button>
+            <button class="nav-tab" data-tab="leakradar"><i class="fas fa-radar"></i> LeakRadar</button>
+            <button class="nav-tab" data-tab="reports"><i class="fas fa-chart-bar"></i> Отчёты</button>
+        </div>
+        <div class="panel active" id="panel-vaultix">
+            <div class="card">
+                <h3>Новая связка</h3>
+                <form id="vault-form" style="margin-top:1rem;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                        <input type="text" class="form-input" id="v-site" placeholder="Сайт" required>
+                        <input type="text" class="form-input" id="v-login" placeholder="Логин" required>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; margin-top:0.8rem;">
+                        <input type="password" class="form-input" id="v-password" placeholder="Пароль" required>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Сохранить</button>
+                    </div>
+                </form>
+            </div>
+            <h3>Сохранённые связки</h3>
+            <div id="vault-list" class="card">Нет записей</div>
+        </div>
+        <div class="panel" id="panel-passkeep">
+            <div class="card">
+                <h3>Новый пароль</h3>
+                <form id="passkeep-form" style="margin-top:1rem;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                        <input type="text" class="form-input" id="pk-label" placeholder="Название" required>
+                        <input type="password" class="form-input" id="pk-password" placeholder="Пароль" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-top:0.8rem;">Сохранить</button>
+                </form>
+            </div>
+            <h3>Сохранённые пароли</h3>
+            <div id="passkeep-list" class="card">Нет записей</div>
+        </div>
+        <div class="panel" id="panel-leakradar">
+            <div class="card">
+                <h3>🔑 API-ключ HIBP</h3>
+                <div style="display:flex; gap:0.5rem;">
+                    <input type="text" class="form-input" id="api-key-input" placeholder="Ключ">
+                    <button class="btn btn-outline" id="save-api-key">Сохранить</button>
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                <div class="card">
+                    <h4>Проверить email</h4>
+                    <form id="email-check-form">
+                        <input type="email" class="form-input" id="check-email" placeholder="email" required>
+                        <button type="submit" class="btn btn-primary" style="margin-top:0.5rem; width:100%;">Проверить</button>
+                    </form>
+                    <div id="email-result"></div>
+                </div>
+                <div class="card">
+                    <h4>Проверить пароль</h4>
+                    <form id="pass-check-form">
+                        <input type="password" class="form-input" id="check-password" placeholder="Пароль" required>
+                        <button type="submit" class="btn btn-primary" style="margin-top:0.5rem; width:100%;">Проверить</button>
+                    </form>
+                    <div id="pass-result"></div>
+                </div>
+            </div>
+        </div>
+        <div class="panel" id="panel-reports">
+            <button class="btn btn-primary" id="run-audit-btn">Запустить аудит</button>
+            <div id="audit-status"></div>
+            <div id="audit-results" class="hidden">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin:1rem 0;">
+                    <div class="card"><h3 id="stat-total">0</h3>Всего записей</div>
+                    <div class="card"><h3 id="stat-compromised">0</h3>Скомпрометировано</div>
+                </div>
+                <div id="audit-recommendations" class="card"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+        <h3 id="modal-title"></h3>
+        <p id="modal-text"></p>
+        <div id="modal-actions"></div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // Криптография
+    const str2buf = s => new TextEncoder().encode(s);
+    const buf2str = b => new TextDecoder().decode(b);
+    const buf2base64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+    const base642buf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+    async function deriveKey(pw, salt) {
+        const km = await crypto.subtle.importKey('raw', str2buf(pw), 'PBKDF2', false, ['deriveKey']);
+        return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:100000, hash:'SHA-256'}, km, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+    }
+    async function encryptData(key, plain) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const enc = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, str2buf(plain));
+        return buf2base64(iv.buffer)+':'+buf2base64(enc);
+    }
+    async function decryptData(key, cipher) {
+        const [ivB64, dataB64] = cipher.split(':');
+        const iv = new Uint8Array(base642buf(ivB64));
+        const data = base642buf(dataB64);
+        return buf2str(await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, data));
+    }
+    async function hashPw(pw) { return buf2base64(await crypto.subtle.digest('SHA-256', str2buf(pw))); }
+
+    // Профили
+    const PROFILES_KEY = 'vaultix_profiles';
+    function getProfiles() { try { return JSON.parse(localStorage.getItem(PROFILES_KEY)||'[]'); } catch(e){ return []; } }
+    function saveProfiles(p) { localStorage.setItem(PROFILES_KEY, JSON.stringify(p)); }
+    async function createProfile(name, pw) {
+        const id = 'prof_'+Date.now();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const hash = await hashPw(pw);
+        const profile = { id, name, salt: buf2base64(salt.buffer), hash, created: new Date().toISOString(), signature: null };
+        let profiles = getProfiles();
+        profiles.push(profile);
+        saveProfiles(profiles);
+        return profile;
+    }
+
+    // Состояние
+    let cryptoKey = null, vaultData = [], passkeepData = [];
+    let activeProfile = null, currentProfileId = null, signatureVerified = false, sigAttempts = 0;
+
+    // UI
+    function showToast(msg, type='') {
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.textContent = msg;
+        document.body.appendChild(t);
+        setTimeout(()=>t.remove(), 3000);
+    }
+    function showModal(title, text, actions) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-text').innerHTML = text;
+        const act = document.getElementById('modal-actions');
+        act.innerHTML = '';
+        actions.forEach(a => {
+            const btn = document.createElement('button');
+            btn.className = 'btn '+ (a.cls||'btn-outline');
+            btn.textContent = a.label;
+            btn.onclick = ()=>{ hideModal(); if(a.callback)a.callback(); };
+            act.appendChild(btn);
+        });
+        document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    function hideModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+
+    // Экраны
+    const screens = {
+        profiles: document.getElementById('profiles-screen'),
+        login: document.getElementById('login-screen'),
+        create: document.getElementById('create-screen'),
+        signature: document.getElementById('signature-screen'),
+        main: document.getElementById('main-ui')
+    };
+    function showScreen(s) { Object.values(screens).forEach(el=>el.classList.add('hidden')); s.classList.remove('hidden'); }
+
+    // Подпись (canvas)
+    const sigCanvas = document.getElementById('sig-canvas');
+    const ctx = sigCanvas.getContext('2d');
+    let drawing = false, sigPoints = [];
+
+    function resetCanvas() {
+        ctx.clearRect(0,0,sigCanvas.width,sigCanvas.height);
+        sigPoints = [];
+        drawing = false;
+    }
+
+    sigCanvas.addEventListener('mousedown', (e)=>{
+        drawing = true;
+        const rect = sigCanvas.getBoundingClientRect();
+        const x = (e.clientX-rect.left)*(sigCanvas.width/rect.width);
+        const y = (e.clientY-rect.top)*(sigCanvas.height/rect.height);
+        sigPoints.push({x,y,t:Date.now()});
+        ctx.beginPath();
+        ctx.moveTo(x,y);
+    });
+    sigCanvas.addEventListener('mousemove', (e)=>{
+        if(!drawing) return;
+        const rect = sigCanvas.getBoundingClientRect();
+        const x = (e.clientX-rect.left)*(sigCanvas.width/rect.width);
+        const y = (e.clientY-rect.top)*(sigCanvas.height/rect.height);
+        sigPoints.push({x,y,t:Date.now()});
+        ctx.lineTo(x,y);
+        ctx.strokeStyle = '#00d4ff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    });
+    sigCanvas.addEventListener('mouseup', ()=>{ drawing = false; });
+    sigCanvas.addEventListener('mouseleave', ()=>{ drawing = false; });
+    // Touch support
+    sigCanvas.addEventListener('touchstart', (e)=>{ e.preventDefault(); const t=e.touches[0]; sigCanvas.dispatchEvent(new MouseEvent('mousedown',{clientX:t.clientX,clientY:t.clientY})); });
+    sigCanvas.addEventListener('touchmove', (e)=>{ e.preventDefault(); const t=e.touches[0]; sigCanvas.dispatchEvent(new MouseEvent('mousemove',{clientX:t.clientX,clientY:t.clientY})); });
+    sigCanvas.addEventListener('touchend', (e)=>{ sigCanvas.dispatchEvent(new MouseEvent('mouseup')); });
+
+    document.getElementById('sig-clear').onclick = resetCanvas;
+
+    // Нормализация и сравнение подписей
+    function normalizeSignature(points) {
+        if (points.length < 2) return [];
+        // Удалить выбросы по времени (пропуск)
+        const filtered = points.filter((p,i)=> i===0 || (p.t - points[i-1].t) < 500);
+        // Масштабирование и центрирование
+        const xs = filtered.map(p=>p.x), ys = filtered.map(p=>p.y);
+        const minX = Math.min(...xs), maxX = Math.max(...xs), rangeX = maxX - minX || 1;
+        const minY = Math.min(...ys), maxY = Math.max(...ys), rangeY = maxY - minY || 1;
+        return filtered.map(p => ({
+            x: (p.x - minX) / rangeX,
+            y: (p.y - minY) / rangeY
+        }));
+    }
+
+    function resample(points, numSamples) {
+        if (points.length === 0) return [];
+        const totalLength = points.reduce((sum, p, i) => {
+            if (i === 0) return 0;
+            const dx = p.x - points[i-1].x, dy = p.y - points[i-1].y;
+            return sum + Math.sqrt(dx*dx+dy*dy);
+        }, 0);
+        const step = totalLength / (numSamples - 1);
+        const resampled = [points[0]];
+        let distance = 0;
+        for (let i = 1; i < points.length && resampled.length < numSamples; i++) {
+            const dx = points[i].x - points[i-1].x, dy = points[i].y - points[i-1].y;
+            const segLen = Math.sqrt(dx*dx+dy*dy);
+            if (distance + segLen >= step) {
+                const t = (step - distance) / segLen;
+                resampled.push({
+                    x: points[i-1].x + dx * t,
+                    y: points[i-1].y + dy * t
+                });
+                distance = 0;
+            } else {
+                distance += segLen;
+            }
+        }
+        while (resampled.length < numSamples) resampled.push(points[points.length-1]);
+        return resampled;
+    }
+
+    function compareSignatures(sig1, sig2) {
+        const norm1 = normalizeSignature(sig1);
+        const norm2 = normalizeSignature(sig2);
+        if (norm1.length < 2 || norm2.length < 2) return 1.0;
+        const r1 = resample(norm1, 100);
+        const r2 = resample(norm2, 100);
+        let sumDist = 0;
+        for (let i = 0; i < 100; i++) {
+            const dx = r1[i].x - r2[i].x, dy = r1[i].y - r2[i].y;
+            sumDist += Math.sqrt(dx*dx+dy*dy);
+        }
+        return sumDist / 100; // среднее расстояние (0..1)
+    }
+
+    // Сохранение/загрузка подписи в профиле
+    async function saveSignatureToProfile(sigData) {
+        activeProfile.signature = sigData;
+        let profiles = getProfiles();
+        const idx = profiles.findIndex(p=>p.id===activeProfile.id);
+        profiles[idx].signature = sigData;
+        saveProfiles(profiles);
+    }
+
+    // Процесс входа
+    document.getElementById('login-btn').onclick = async ()=>{
+        const pw = document.getElementById('login-password-input').value;
+        if(!activeProfile) return;
+        const profiles = getProfiles();
+        const profile = profiles.find(p=>p.id===activeProfile.id);
+        if(!profile) return;
+        const salt = base642buf(profile.salt);
+        const hash = await hashPw(pw);
+        if(hash !== profile.hash) {
+            document.getElementById('login-error').textContent = 'Неверный пароль';
+            return;
+        }
+        cryptoKey = await deriveKey(pw, salt);
+        // Загрузить данные
+        const vaultEnc = localStorage.getItem(`vaultix_${profile.id}_vault_enc`);
+        const pkEnc = localStorage.getItem(`vaultix_${profile.id}_passkeep_enc`);
+        vaultData = vaultEnc ? JSON.parse(await decryptData(cryptoKey, vaultEnc)) : [];
+        passkeepData = pkEnc ? JSON.parse(await decryptData(cryptoKey, pkEnc)) : [];
+        currentProfileId = profile.id;
+        activeProfile = profile;
+        document.getElementById('current-profile-name').textContent = profile.name;
+        signatureVerified = false;
+        sigAttempts = 0;
+        // Если нет подписи — настройка, иначе проверка
+        if (!profile.signature) {
+            setupSignature();
+        } else {
+            showSignatureVerification();
+        }
+    };
+
+    function setupSignature() {
+        document.getElementById('sig-title').textContent = 'Создайте подпись';
+        resetCanvas();
+        showScreen(screens.signature);
+        document.getElementById('sig-submit').onclick = async ()=>{
+            if(sigPoints.length < 10) {
+                document.getElementById('sig-error').textContent = 'Слишком короткая подпись';
+                return;
+            }
+            await saveSignatureToProfile(sigPoints);
+            showToast('Подпись сохранена','success');
+            signatureVerified = true;
+            renderVault(); renderPassKeep();
+            showScreen(screens.main);
+        };
+    }
+
+    function showSignatureVerification() {
+        document.getElementById('sig-title').textContent = 'Подтвердите подпись';
+        resetCanvas();
+        showScreen(screens.signature);
+        document.getElementById('sig-submit').onclick = async ()=>{
+            if(sigPoints.length < 10) {
+                document.getElementById('sig-error').textContent = 'Слишком короткая подпись';
+                return;
+            }
+            const distance = compareSignatures(activeProfile.signature, sigPoints);
+            // Порог 0.15 – примерно 85% совпадения
+            if (distance <= 0.15) {
+                signatureVerified = true;
+                showToast('Подпись подтверждена','success');
+                renderVault(); renderPassKeep();
+                showScreen(screens.main);
+            } else {
+                sigAttempts++;
+                document.getElementById('sig-error').textContent = `Не совпадает (попыток: ${sigAttempts}/3)`;
+                resetCanvas();
+                if (sigAttempts >= 3) {
+                    showToast('Слишком много попыток! Выход.','error');
+                    lockApp();
+                }
+            }
+        };
+    }
+
+    function lockApp() {
+        cryptoKey = null; vaultData = []; passkeepData = [];
+        activeProfile = null; currentProfileId = null;
+        signatureVerified = false; sigAttempts = 0;
+        showScreen(screens.profiles);
+    }
+
+    document.getElementById('lock-btn').onclick = lockApp;
+    document.getElementById('back-to-profiles').onclick = ()=> showScreen(screens.profiles);
+
+    // Рендеринг Vaultix / PassKeep (как раньше)
+    function renderVault() {
+        const c = document.getElementById('vault-list');
+        if(!vaultData.length) { c.innerHTML = 'Нет записей'; return; }
+        c.innerHTML = vaultData.map((item,i)=>`
+            <div class="list-item">
+                <div><strong>${item.site}</strong> <span class="tag">${item.login}</span></div>
+                <div>
+                    <button class="btn btn-outline" onclick="window.vaultShow(${i})"><i class="fas fa-eye"></i></button>
+                    <button class="btn btn-danger" onclick="window.vaultDelete(${i})"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+    window.vaultShow = (i)=>{
+        if(!signatureVerified) { showToast('Сначала подтвердите подпись','error'); return; }
+        showModal('Пароль', `<input type="text" value="${vaultData[i].password}" readonly>`, [{label:'Закрыть', cls:'btn-primary'}]);
+    };
+    window.vaultDelete = async (i)=>{ vaultData.splice(i,1); await saveData(); renderVault(); };
+
+    function renderPassKeep() {
+        const c = document.getElementById('passkeep-list');
+        if(!passkeepData.length) { c.innerHTML = 'Нет записей'; return; }
+        c.innerHTML = passkeepData.map((item,i)=>`
+            <div class="list-item">
+                <div><strong>${item.label}</strong></div>
+                <div>
+                    <button class="btn btn-outline" onclick="window.pkShow(${i})"><i class="fas fa-eye"></i></button>
+                    <button class="btn btn-danger" onclick="window.pkDelete(${i})"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+    window.pkShow = (i)=>{ if(!signatureVerified) { showToast('Подтвердите подпись','error'); return; } showModal('Пароль', `<input type="text" value="${passkeepData[i].password}" readonly>`, [{label:'Закрыть', cls:'btn-primary'}]); };
+    window.pkDelete = async (i)=>{ passkeepData.splice(i,1); await saveData(); renderPassKeep(); };
+
+    async function saveData() {
+        const vaultEnc = await encryptData(cryptoKey, JSON.stringify(vaultData));
+        const pkEnc = await encryptData(cryptoKey, JSON.stringify(passkeepData));
+        localStorage.setItem(`vaultix_${currentProfileId}_vault_enc`, vaultEnc);
+        localStorage.setItem(`vaultix_${currentProfileId}_passkeep_enc`, pkEnc);
+    }
+
+    document.getElementById('vault-form').onsubmit = async (e)=>{
+        e.preventDefault();
+        vaultData.push({ site: document.getElementById('v-site').value, login: document.getElementById('v-login').value, password: document.getElementById('v-password').value });
+        await saveData(); renderVault(); e.target.reset();
+    };
+    document.getElementById('passkeep-form').onsubmit = async (e)=>{
+        e.preventDefault();
+        passkeepData.push({ label: document.getElementById('pk-label').value, password: document.getElementById('pk-password').value });
+        await saveData(); renderPassKeep(); e.target.reset();
+    };
+
+    // Навигация
+    document.querySelectorAll('.nav-tab').forEach(tab=>{
+        tab.onclick = ()=>{
+            document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+            tab.classList.add('active');
+            document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+            document.getElementById('panel-'+tab.dataset.tab).classList.add('active');
+        };
+    });
+
+    // LeakRadar (агрегация)
+    async function checkAggregatedEmail(email) {
+        const apiKey = localStorage.getItem('vaultix_hibp_key') || document.getElementById('api-key-input').value;
+        let results = [];
+        if (apiKey) {
+            try {
+                const resp = await fetch(`https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}`, {headers:{'hibp-api-key':apiKey}});
+                if (resp.ok) {
+                    const breaches = await resp.json();
+                    results.push(`HIBP: ${breaches.length} утечек (${breaches.map(b=>b.Name).join(', ')})`);
+                } else results.push('HIBP: не найден');
+            } catch(e) { results.push('HIBP: ошибка'); }
+        } else results.push('HIBP: нет ключа');
+        // Имитация других источников
+        results.push('Dehashed: 0 утечек (демо)');
+        results.push('LeakCheck: 0 утечек (демо)');
+        return results;
+    }
+
+    document.getElementById('email-check-form').onsubmit = async (e)=>{
+        e.preventDefault();
+        const email = document.getElementById('check-email').value;
+        const res = await checkAggregatedEmail(email);
+        document.getElementById('email-result').innerHTML = res.map(r=>`<div class="result-card">${r}</div>`).join('');
+    };
+    document.getElementById('pass-check-form').onsubmit = async (e)=>{
+        e.preventDefault();
+        const pass = document.getElementById('check-password').value;
+        const hashBuf = await crypto.subtle.digest('SHA-1', str2buf(pass));
+        const hashHex = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+        const prefix = hashHex.slice(0,5), suffix = hashHex.slice(5);
+        const resp = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`);
+        const text = await resp.text();
+        const found = text.split('\n').find(l=>l.startsWith(suffix));
+        const count = found ? parseInt(found.split(':')[1]) : 0;
+        document.getElementById('pass-result').innerHTML = count>0 ? `<div class="result-card result-danger">⚠️ Пароль найден в ${count} утечках (HIBP)</div>` : '<div class="result-card result-success">✅ Не найден</div>';
+    };
+    document.getElementById('save-api-key').onclick = ()=>{
+        localStorage.setItem('vaultix_hibp_key', document.getElementById('api-key-input').value);
+        showToast('Ключ сохранён','success');
+    };
+
+    // Аудит
+    document.getElementById('run-audit-btn').onclick = async ()=>{
+        document.getElementById('audit-status').innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Проверка...';
+        let compromised = 0;
+        for (let item of vaultData) {
+            try {
+                const hashBuf = await crypto.subtle.digest('SHA-1', str2buf(item.password));
+                const hashHex = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+                const resp = await fetch(`https://api.pwnedpasswords.com/range/${hashHex.slice(0,5)}`);
+                const text = await resp.text();
+                if (text.split('\n').find(l=>l.startsWith(hashHex.slice(5)))) compromised++;
+            } catch(e){}
+            await new Promise(r=>setTimeout(r,1500));
+        }
+        document.getElementById('stat-total').textContent = vaultData.length+passkeepData.length;
+        document.getElementById('stat-compromised').textContent = compromised;
+        document.getElementById('audit-results').classList.remove('hidden');
+        document.getElementById('audit-recommendations').innerHTML = compromised ? '🔴 Скомпрометированные пароли! Смените их.' : '✅ Всё чисто.';
+        document.getElementById('audit-status').innerHTML = '';
+    };
+
+    // Инициализация демо
+    (async function init() {
+        let profiles = getProfiles();
+        if (profiles.length===0) {
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const hash = await hashPw('demo');
+            profiles = [{ id:'demo', name:'Демо', salt: buf2base64(salt.buffer), hash, created: new Date().toISOString(), signature: null }];
+            saveProfiles(profiles);
+        }
+        renderProfilesList();
+        showScreen(screens.profiles);
+    })();
+
+    function renderProfilesList() {
+        const list = document.getElementById('profiles-list');
+        const profiles = getProfiles();
+        list.innerHTML = profiles.map(p=>`
+            <div class="list-item" style="background:var(--surface-light); border-radius:var(--radius); padding:1rem; margin-bottom:0.5rem;">
+                <div><strong>${p.name}</strong><br><small>${new Date(p.created).toLocaleDateString()}</small></div>
+                <div>
+                    <button class="btn btn-outline" onclick="window.loginToProfile('${p.id}')"><i class="fas fa-sign-in-alt"></i></button>
+                    <button class="btn btn-danger" onclick="window.deleteProfile('${p.id}')"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.loginToProfile = (id)=>{
+        const profile = getProfiles().find(p=>p.id===id);
+        activeProfile = profile;
+        document.getElementById('login-profile-name').textContent = profile.name;
+        document.getElementById('login-password-input').value = '';
+        document.getElementById('login-error').textContent = '';
+        showScreen(screens.login);
+        document.getElementById('login-password-input').focus();
+    };
+
+    window.deleteProfile = (id)=>{
+        showModal('Удалить профиль?','Данные будут потеряны.',[
+            {label:'Отмена', cls:'btn-outline'},
+            {label:'Удалить', cls:'btn-danger', callback:()=>{
+                let profiles = getProfiles().filter(p=>p.id!==id);
+                saveProfiles(profiles);
+                localStorage.removeItem(`vaultix_${id}_vault_enc`);
+                localStorage.removeItem(`vaultix_${id}_passkeep_enc`);
+                renderProfilesList();
+                showToast('Профиль удалён','error');
+            }}
+        ]);
+    };
+
+    document.getElementById('create-profile-btn').onclick = ()=> showScreen(screens.create);
+    document.getElementById('back-from-create').onclick = ()=> showScreen(screens.profiles);
+    document.getElementById('create-confirm-btn').onclick = async ()=>{
+        const name = document.getElementById('new-profile-name').value.trim();
+        const pw = document.getElementById('new-master-password').value;
+        if(!name||!pw) return;
+        await createProfile(name, pw);
+        renderProfilesList();
+        showScreen(screens.profiles);
+    };
+
+    if (localStorage.getItem('vaultix_hibp_key')) {
+        document.getElementById('api-key-input').value = localStorage.getItem('vaultix_hibp_key');
+    }
+})();
+</script>
+</body>
+</html>

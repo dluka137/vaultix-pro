@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#0d1117] text-slate-100 antialiased;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  * {
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-slate-900;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-slate-700 rounded-full;
+  }
+
+  .fade-up {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .premium-glow {
+    box-shadow: 0 0 0 1px rgba(0, 210, 255, 0.2), 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .radar-ring {
+    animation: radarPulse 2s ease-in-out infinite;
+  }
+
+  .scanline {
+    animation: scanline 2.2s linear infinite;
+  }
+
+  .biometric-pulse {
+    animation: biometricPulse 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes radarPulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.35; }
+  50% { transform: scale(1.1); opacity: 0.75; }
+}
+
+@keyframes scanline {
+  0% { transform: translateY(-110%); opacity: 0; }
+  20% { opacity: 0.8; }
+  50% { opacity: 0.95; }
+  100% { transform: translateY(110%); opacity: 0; }
+}
+
+@keyframes biometricPulse {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+
+@keyframes premiumMesh {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
